@@ -7,15 +7,15 @@
 <meta name="robots" content="noindex">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@600;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@900&display=swap" rel="stylesheet">
 <style>
   :root {
-    --bg: #0a0a0c;
-    --ink: #eceae4;
+    --bg: #09090b;
+    --ink: #f2f0ea;
     --ink-soft: #b9b6ad;
-    --ink-mute: #6d6b64;
+    --ink-mute: #57554f;
     --accent: #d8b26a;
-    --line: #26262b;
+    --line: #202024;
     --serif: 'Noto Serif TC', 'PingFang TC', serif;
     --sans: 'Inter', 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
   }
@@ -23,136 +23,119 @@
   html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
   body {
     background: var(--bg);
-    background-image: radial-gradient(90% 60% at 50% -10%, #141419 0%, transparent 70%);
+    background-image: radial-gradient(80% 55% at 50% -8%, #131318 0%, transparent 70%);
     color: var(--ink);
     font-family: var(--sans);
-    font-weight: 400;
     min-height: 100vh;
     display: flex;
     justify-content: center;
-    padding: clamp(40px, 8vh, 96px) 24px 64px;
   }
   .board {
     width: 100%;
-    max-width: 620px;
+    max-width: 1280px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: clamp(28px, 5vh, 64px) clamp(24px, 5vw, 72px) clamp(36px, 6vh, 72px);
     opacity: 0;
     transition: opacity .45s ease;
   }
   .board.ready { opacity: 1; }
+  #content { display: flex; flex-direction: column; flex: 1; }
 
-  .overline {
-    font-size: 12px;
-    letter-spacing: .34em;
-    text-transform: uppercase;
+  /* ===== 頂部：大標 + 進度 ===== */
+  .head { margin-bottom: clamp(24px, 4vh, 56px); }
+  .head .meta {
+    display: flex; align-items: baseline; gap: 18px;
+    font-size: clamp(12px, 1.1vw, 15px);
+    letter-spacing: .34em; text-transform: uppercase;
     color: var(--ink-mute);
-    margin-bottom: clamp(28px, 5vh, 52px);
-    display: flex; align-items: center; gap: 14px;
+    margin-bottom: 10px;
   }
-  .overline::after { content: ''; flex: 1; height: 1px; background: var(--line); }
-
+  .head .meta .count { margin-left: auto; letter-spacing: .18em; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+  .head .meta .count b { color: var(--accent); font-weight: 700; font-size: 1.35em; }
   h1 {
     font-family: var(--serif);
     font-weight: 900;
-    font-size: clamp(26px, 4.2vw, 38px);
+    font-size: clamp(40px, 6.5vw, 96px);
+    line-height: 1.18;
+    letter-spacing: .015em;
+  }
+  .progress { margin-top: clamp(16px, 2.5vh, 28px); height: 3px; background: var(--line); border-radius: 2px; overflow: hidden; }
+  .progress i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 2px; transition: width .6s cubic-bezier(.22,1,.36,1); }
+
+  /* ===== 任務：主角，超大 ===== */
+  .tasks { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+  li.task {
+    list-style: none;
+    display: flex; align-items: center; gap: clamp(18px, 2.2vw, 34px);
+    font-size: clamp(26px, 3.6vw, 58px);
+    font-weight: 600;
     line-height: 1.35;
     letter-spacing: .02em;
-    margin: 2.2em 0 .9em;
-  }
-  h1:first-child, h2:first-child, h3:first-child { margin-top: 0; }
-  h2 {
-    font-family: var(--serif);
-    font-weight: 600;
-    font-size: clamp(20px, 3vw, 26px);
-    line-height: 1.45;
-    letter-spacing: .03em;
-    margin: 2em 0 .7em;
-  }
-  h3 {
-    font-size: 13px;
-    font-weight: 500;
-    letter-spacing: .3em;
-    text-transform: uppercase;
-    color: var(--ink-mute);
-    margin: 2.2em 0 .8em;
-  }
-  b { font-weight: 500; color: var(--ink); }
-  em { font-style: normal; color: var(--accent); }
-  code {
-    font-family: 'Cascadia Code', Consolas, monospace;
-    font-size: .88em;
-    background: #1a1a20;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    padding: .12em .45em;
-    color: var(--ink);
-  }
-  a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(216,178,106,.35); }
-  a:hover { border-bottom-color: var(--accent); }
-
-  p {
-    font-size: 17px;
-    font-weight: 300;
-    line-height: 2.05;
-    letter-spacing: .035em;
-    color: var(--ink-soft);
-    margin: 1.1em 0;
-  }
-
-  ul { list-style: none; margin: 1.1em 0; }
-  li.bullet {
-    font-size: 17px; font-weight: 300; line-height: 1.9; letter-spacing: .03em;
-    color: var(--ink-soft);
-    padding: .28em 0 .28em 1.5em;
-    position: relative;
-  }
-  li.bullet::before {
-    content: ''; position: absolute; left: .3em; top: 1.02em;
-    width: 5px; height: 5px; border-radius: 50%;
-    background: var(--accent); opacity: .75;
-  }
-
-  li.task {
-    font-size: 17.5px; line-height: 1.85; letter-spacing: .03em;
-    padding: .5em 0 .5em 2.1em;
-    position: relative;
-    color: var(--ink);
+    padding: clamp(14px, 2.2vh, 26px) 0;
     border-bottom: 1px solid var(--line);
   }
   li.task:last-child { border-bottom: none; }
   li.task::before {
-    content: ''; position: absolute; left: .15em; top: .98em;
-    width: 15px; height: 15px; border-radius: 50%;
-    border: 1.5px solid var(--ink-mute);
+    content: '';
+    flex: none;
+    width: clamp(20px, 1.8vw, 30px); height: clamp(20px, 1.8vw, 30px);
+    border-radius: 50%;
+    border: 2.5px solid var(--ink-mute);
+    transition: all .3s;
   }
-  li.task.done { color: var(--ink-mute); text-decoration: line-through; text-decoration-color: #4a4841; text-decoration-thickness: 1px; }
+  li.task.done { color: var(--ink-mute); font-weight: 400; text-decoration: line-through; text-decoration-color: #3c3a35; text-decoration-thickness: 2px; }
   li.task.done::before {
     border-color: var(--accent);
     background: var(--accent);
-    box-shadow: inset 0 0 0 3.5px var(--bg);
-    opacity: .85;
+    box-shadow: inset 0 0 0 5px var(--bg);
   }
 
+  /* ===== 次要內容：小一階，不搶戲 ===== */
+  h2 {
+    font-family: var(--serif); font-weight: 900;
+    font-size: clamp(22px, 2.6vw, 40px);
+    margin: 1.6em 0 .5em;
+  }
+  h3 {
+    font-size: clamp(12px, 1vw, 14px); font-weight: 600;
+    letter-spacing: .32em; text-transform: uppercase;
+    color: var(--ink-mute); margin: 2em 0 .8em;
+  }
+  p { font-size: clamp(15px, 1.4vw, 20px); line-height: 2; letter-spacing: .04em; color: var(--ink-soft); margin: .8em 0; }
+  ul.bullets { list-style: none; margin: .8em 0; }
+  li.bullet {
+    font-size: clamp(15px, 1.4vw, 20px); line-height: 1.9; color: var(--ink-soft);
+    padding: .2em 0 .2em 1.4em; position: relative; letter-spacing: .04em;
+  }
+  li.bullet::before { content: ''; position: absolute; left: .25em; top: .95em; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); opacity: .75; }
   blockquote {
-    font-family: var(--serif);
-    font-weight: 600;
-    font-size: 18.5px;
-    line-height: 1.95;
-    letter-spacing: .04em;
-    color: var(--ink);
-    border-left: 2px solid var(--accent);
-    padding: .35em 0 .35em 1.2em;
-    margin: 1.6em 0;
+    font-family: var(--serif); font-weight: 900;
+    font-size: clamp(19px, 2vw, 30px); line-height: 1.8; letter-spacing: .04em;
+    border-left: 3px solid var(--accent); padding: .3em 0 .3em 1em; margin: 1.2em 0;
   }
-
-  hr { border: none; height: 1px; background: var(--line); margin: clamp(30px, 5vh, 48px) 0; }
+  hr { border: none; height: 1px; background: var(--line); margin: clamp(24px, 4vh, 44px) 0; }
+  b { font-weight: 700; color: var(--ink); }
+  em { font-style: normal; color: var(--accent); }
+  code {
+    font-family: 'Cascadia Code', Consolas, monospace; font-size: .85em;
+    background: #17171c; border: 1px solid var(--line); border-radius: 8px;
+    padding: .1em .4em; color: var(--ink);
+  }
+  a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(216,178,106,.35); }
+  a:hover { border-bottom-color: var(--accent); }
 
   .fade { animation: fadein .5s ease; }
-  @keyframes fadein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @keyframes fadein { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  @media (max-width: 640px) {
+    li.task { gap: 14px; }
+  }
 </style>
 </head>
 <body>
   <main class="board" id="board">
-    <div class="overline">Board</div>
     <div id="content"></div>
   </main>
 <script>
@@ -167,31 +150,55 @@
       .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
   }
 
+  function weekdayLabel() {
+    const d = new Date();
+    const w = ['SUN','MON','TUE','WED','THU','FRI','SAT'][d.getDay()];
+    return (d.getMonth()+1) + '.' + String(d.getDate()).padStart(2,'0') + ' ' + w;
+  }
+
+  // 大面板渲染：第一個「# 標題」進頂部 head，任務撐滿中段主舞台，其餘內容小一階墊底
   function render(text) {
-    const out = [];
-    let list = null; // {type:'task'|'bullet', items:[]}
-    const flush = () => { if (list) { out.push('<ul>' + list.items.join('') + '</ul>'); list = null; } };
+    let title = null;
+    const tasks = [];      // {done, html}
+    const rest = [];       // 其他區塊 html
+    let list = null;
+    const flush = () => { if (list) { rest.push('<ul class="bullets">' + list.join('') + '</ul>'); list = null; } };
+
     for (const raw of text.split('\n')) {
       const line = raw.trimEnd();
       let m;
-      if (/^---+$/.test(line.trim())) { flush(); out.push('<hr>'); }
-      else if ((m = line.match(/^###\s+(.*)/))) { flush(); out.push('<h3>' + inline(m[1]) + '</h3>'); }
-      else if ((m = line.match(/^##\s+(.*)/))) { flush(); out.push('<h2>' + inline(m[1]) + '</h2>'); }
-      else if ((m = line.match(/^#\s+(.*)/))) { flush(); out.push('<h1>' + inline(m[1]) + '</h1>'); }
+      if ((m = line.match(/^#\s+(.*)/)) && title === null) { flush(); title = inline(m[1]); }
+      else if (/^---+$/.test(line.trim())) { flush(); rest.push('<hr>'); }
+      else if ((m = line.match(/^###\s+(.*)/))) { flush(); rest.push('<h3>' + inline(m[1]) + '</h3>'); }
+      else if ((m = line.match(/^##\s+(.*)/))) { flush(); rest.push('<h2>' + inline(m[1]) + '</h2>'); }
+      else if ((m = line.match(/^#\s+(.*)/))) { flush(); rest.push('<h2>' + inline(m[1]) + '</h2>'); }
       else if ((m = line.match(/^(?:-\s+)?\[( |x|X)\]\s+(.*)/))) {
-        if (!list || list.type !== 'task') { flush(); list = { type: 'task', items: [] }; }
-        list.items.push('<li class="task' + (m[1].toLowerCase() === 'x' ? ' done' : '') + '">' + inline(m[2]) + '</li>');
+        flush();
+        tasks.push({ done: m[1].toLowerCase() === 'x', html: inline(m[2]) });
       }
-      else if ((m = line.match(/^[-*]\s+(.*)/))) {
-        if (!list || list.type !== 'bullet') { flush(); list = { type: 'bullet', items: [] }; }
-        list.items.push('<li class="bullet">' + inline(m[1]) + '</li>');
-      }
-      else if ((m = line.match(/^>\s+(.*)/))) { flush(); out.push('<blockquote>' + inline(m[1]) + '</blockquote>'); }
-      else if (line.trim()) { flush(); out.push('<p>' + inline(line) + '</p>'); }
+      else if ((m = line.match(/^[-*]\s+(.*)/))) { if (!list) list = []; list.push('<li class="bullet">' + inline(m[1]) + '</li>'); }
+      else if ((m = line.match(/^>\s+(.*)/))) { flush(); rest.push('<blockquote>' + inline(m[1]) + '</blockquote>'); }
+      else if (line.trim()) { flush(); rest.push('<p>' + inline(line) + '</p>'); }
       else flush();
     }
     flush();
-    return out.join('\n');
+
+    const done = tasks.filter(t => t.done).length;
+    const pct = tasks.length ? Math.round(done / tasks.length * 100) : 0;
+    const head =
+      '<div class="head">' +
+        '<div class="meta"><span>' + weekdayLabel() + '</span>' +
+        (tasks.length ? '<span class="count"><b>' + done + '</b> / ' + tasks.length + '</span>' : '') +
+        '</div>' +
+        (title !== null ? '<h1>' + title + '</h1>' : '') +
+        (tasks.length ? '<div class="progress"><i style="width:' + pct + '%"></i></div>' : '') +
+      '</div>';
+
+    const taskHtml = tasks.length
+      ? '<ul class="tasks">' + tasks.map(t => '<li class="task' + (t.done ? ' done' : '') + '">' + t.html + '</li>').join('') + '</ul>'
+      : '';
+
+    return head + taskHtml + (rest.length ? '<div class="rest">' + rest.join('\n') + '</div>' : '');
   }
 
   function apply(board, animate) {
