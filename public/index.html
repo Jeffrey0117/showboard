@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Board</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500&family=Noto+Sans+TC:wght@300;400;500&family=Noto+Serif+TC:wght@600;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0c;
+    --ink: #eceae4;
+    --ink-soft: #b9b6ad;
+    --ink-mute: #6d6b64;
+    --accent: #d8b26a;
+    --line: #26262b;
+    --serif: 'Noto Serif TC', 'PingFang TC', serif;
+    --sans: 'Inter', 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html { -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+  body {
+    background: var(--bg);
+    background-image: radial-gradient(90% 60% at 50% -10%, #141419 0%, transparent 70%);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-weight: 400;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: clamp(40px, 8vh, 96px) 24px 64px;
+  }
+  .board {
+    width: 100%;
+    max-width: 620px;
+    opacity: 0;
+    transition: opacity .45s ease;
+  }
+  .board.ready { opacity: 1; }
+
+  .overline {
+    font-size: 12px;
+    letter-spacing: .34em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+    margin-bottom: clamp(28px, 5vh, 52px);
+    display: flex; align-items: center; gap: 14px;
+  }
+  .overline::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+
+  h1 {
+    font-family: var(--serif);
+    font-weight: 900;
+    font-size: clamp(26px, 4.2vw, 38px);
+    line-height: 1.35;
+    letter-spacing: .02em;
+    margin: 2.2em 0 .9em;
+  }
+  h1:first-child { margin-top: 0; }
+
+  p {
+    font-size: 17px;
+    font-weight: 300;
+    line-height: 2.05;
+    letter-spacing: .035em;
+    color: var(--ink-soft);
+    margin: 1.1em 0;
+  }
+
+  ul { list-style: none; margin: 1.1em 0; }
+  li.bullet {
+    font-size: 17px; font-weight: 300; line-height: 1.9; letter-spacing: .03em;
+    color: var(--ink-soft);
+    padding: .28em 0 .28em 1.5em;
+    position: relative;
+  }
+  li.bullet::before {
+    content: ''; position: absolute; left: .3em; top: 1.02em;
+    width: 5px; height: 5px; border-radius: 50%;
+    background: var(--accent); opacity: .75;
+  }
+
+  li.task {
+    font-size: 17.5px; line-height: 1.85; letter-spacing: .03em;
+    padding: .5em 0 .5em 2.1em;
+    position: relative;
+    color: var(--ink);
+    border-bottom: 1px solid var(--line);
+  }
+  li.task:last-child { border-bottom: none; }
+  li.task::before {
+    content: ''; position: absolute; left: .15em; top: .98em;
+    width: 15px; height: 15px; border-radius: 50%;
+    border: 1.5px solid var(--ink-mute);
+  }
+  li.task.done { color: var(--ink-mute); text-decoration: line-through; text-decoration-color: #4a4841; text-decoration-thickness: 1px; }
+  li.task.done::before {
+    border-color: var(--accent);
+    background: var(--accent);
+    box-shadow: inset 0 0 0 3.5px var(--bg);
+    opacity: .85;
+  }
+
+  blockquote {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: 18.5px;
+    line-height: 1.95;
+    letter-spacing: .04em;
+    color: var(--ink);
+    border-left: 2px solid var(--accent);
+    padding: .35em 0 .35em 1.2em;
+    margin: 1.6em 0;
+  }
+
+  hr { border: none; height: 1px; background: var(--line); margin: clamp(30px, 5vh, 48px) 0; }
+
+  .updated {
+    margin-top: clamp(48px, 8vh, 80px);
+    font-size: 12px;
+    letter-spacing: .22em;
+    color: var(--ink-mute);
+    text-align: center;
+  }
+  .fade { animation: fadein .5s ease; }
+  @keyframes fadein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+  <main class="board" id="board">
+    <div class="overline">Board</div>
+    <div id="content"></div>
+    <div class="updated" id="updated"></div>
+  </main>
+<script>
+  const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+  function render(text) {
+    const out = [];
+    let list = null; // {type:'task'|'bullet', items:[]}
+    const flush = () => { if (list) { out.push('<ul>' + list.items.join('') + '</ul>'); list = null; } };
+    for (const raw of text.split('\n')) {
+      const line = raw.trimEnd();
+      let m;
+      if (/^---+$/.test(line.trim())) { flush(); out.push('<hr>'); }
+      else if ((m = line.match(/^#\s+(.*)/))) { flush(); out.push('<h1>' + esc(m[1]) + '</h1>'); }
+      else if ((m = line.match(/^\[( |x|X)\]\s+(.*)/))) {
+        if (!list || list.type !== 'task') { flush(); list = { type: 'task', items: [] }; }
+        list.items.push('<li class="task' + (m[1].toLowerCase() === 'x' ? ' done' : '') + '">' + esc(m[2]) + '</li>');
+      }
+      else if ((m = line.match(/^-\s+(.*)/))) {
+        if (!list || list.type !== 'bullet') { flush(); list = { type: 'bullet', items: [] }; }
+        list.items.push('<li class="bullet">' + esc(m[1]) + '</li>');
+      }
+      else if ((m = line.match(/^>\s+(.*)/))) { flush(); out.push('<blockquote>' + esc(m[1]) + '</blockquote>'); }
+      else if (line.trim()) { flush(); out.push('<p>' + esc(line) + '</p>'); }
+      else flush();
+    }
+    flush();
+    return out.join('\n');
+  }
+
+  function relTime(iso) {
+    if (!iso) return '';
+    const s = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
+    if (s < 60) return '剛剛更新';
+    if (s < 3600) return '更新於 ' + Math.floor(s / 60) + ' 分鐘前';
+    if (s < 86400) return '更新於 ' + Math.floor(s / 3600) + ' 小時前';
+    return '更新於 ' + new Date(iso).toLocaleDateString('zh-TW');
+  }
+
+  let lastUpdatedAt = null;
+  function apply(board, animate) {
+    const el = document.getElementById('content');
+    el.innerHTML = render(board.content || '');
+    if (animate) { el.classList.remove('fade'); void el.offsetWidth; el.classList.add('fade'); }
+    lastUpdatedAt = board.updatedAt;
+    document.getElementById('updated').textContent = relTime(lastUpdatedAt);
+    document.getElementById('board').classList.add('ready');
+  }
+  setInterval(() => { document.getElementById('updated').textContent = relTime(lastUpdatedAt); }, 30000);
+
+  function connect() {
+    const es = new EventSource('/api/stream');
+    let first = true;
+    es.onmessage = e => { try { apply(JSON.parse(e.data), !first); first = false; } catch {} };
+    es.onerror = () => { es.close(); setTimeout(connect, 3000); };
+  }
+  connect();
+</script>
+</body>
+</html>

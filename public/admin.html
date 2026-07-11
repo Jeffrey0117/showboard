@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Board · 後台</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Noto+Sans+TC:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0c; --panel: #121216; --ink: #eceae4; --mute: #6d6b64;
+    --line: #26262b; --accent: #d8b26a; --ok: #7fb069; --err: #d06a5f;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--ink);
+    font-family: 'Inter', 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+    min-height: 100vh; display: flex; flex-direction: column; align-items: center;
+    padding: 32px 20px;
+  }
+  .wrap { width: 100%; max-width: 720px; display: flex; flex-direction: column; flex: 1; }
+  header { display: flex; align-items: baseline; gap: 14px; margin-bottom: 18px; }
+  h1 { font-size: 15px; font-weight: 500; letter-spacing: .2em; }
+  .status { font-size: 12px; letter-spacing: .1em; color: var(--mute); transition: color .3s; }
+  .status.saving { color: var(--accent); }
+  .status.saved { color: var(--ok); }
+  .status.error { color: var(--err); }
+  a.view { margin-left: auto; font-size: 12px; color: var(--mute); text-decoration: none; letter-spacing: .1em; }
+  a.view:hover { color: var(--ink); }
+
+  textarea {
+    flex: 1; width: 100%; min-height: 60vh; resize: none;
+    background: var(--panel); color: var(--ink);
+    border: 1px solid var(--line); border-radius: 12px;
+    padding: 22px 24px;
+    font-family: inherit; font-size: 15.5px; line-height: 1.9; letter-spacing: .03em;
+    outline: none; caret-color: var(--accent);
+  }
+  textarea:focus { border-color: #3a3a42; }
+
+  .hint { margin-top: 14px; font-size: 12px; line-height: 1.9; color: var(--mute); letter-spacing: .05em; }
+  .hint b { color: #98958c; font-weight: 500; }
+
+  .gate {
+    position: fixed; inset: 0; background: rgba(10,10,12,.96); display: flex;
+    align-items: center; justify-content: center; z-index: 10;
+  }
+  .gate.hidden { display: none; }
+  .gate form { display: flex; flex-direction: column; gap: 14px; width: min(320px, 86vw); }
+  .gate label { font-size: 13px; letter-spacing: .15em; color: var(--mute); }
+  .gate input {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+    color: var(--ink); font-size: 15px; padding: 12px 16px; outline: none; font-family: inherit;
+  }
+  .gate button {
+    background: var(--accent); color: #1a1508; border: none; border-radius: 10px;
+    font-size: 14px; font-weight: 600; letter-spacing: .1em; padding: 12px; cursor: pointer; font-family: inherit;
+  }
+  .gate .err { color: var(--err); font-size: 12px; min-height: 1em; }
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <h1>BOARD 後台</h1>
+      <span class="status" id="status">載入中…</span>
+      <a class="view" href="/" target="_blank">看展示頁 ↗</a>
+    </header>
+    <textarea id="editor" spellcheck="false" placeholder="打字就會自動儲存到展示頁…"></textarea>
+    <div class="hint"><b># 標題</b>　<b>[ ] 待辦</b>　<b>[x] 完成</b>　<b>- 列點</b>　<b>&gt; 重點</b>　<b>---</b> 分隔線　·　自動儲存，展示頁即時更新</div>
+  </div>
+
+  <div class="gate" id="gate">
+    <form id="gateForm">
+      <label>輸入後台 Token</label>
+      <input type="password" id="tokenInput" autocomplete="current-password" autofocus>
+      <div class="err" id="gateErr"></div>
+      <button type="submit">進入</button>
+    </form>
+  </div>
+
+<script>
+  const editor = document.getElementById('editor');
+  const statusEl = document.getElementById('status');
+  const gate = document.getElementById('gate');
+  let token = localStorage.getItem('showboard_token') || '';
+  let lastSaved = null;   // 最後一次成功存檔的內容
+  let saveTimer = null;
+
+  function setStatus(cls, text) { statusEl.className = 'status ' + cls; statusEl.textContent = text; }
+
+  async function save() {
+    const content = editor.value;
+    if (content === lastSaved) return;
+    setStatus('saving', '儲存中…');
+    try {
+      const res = await fetch('/api/board', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+        body: JSON.stringify({ content }),
+      });
+      if (res.status === 401) { setStatus('error', 'Token 失效'); gate.classList.remove('hidden'); return; }
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      lastSaved = content;
+      setStatus('saved', '已儲存 ✓');
+    } catch (e) {
+      setStatus('error', '存檔失敗，重試中…');
+      setTimeout(save, 2500);
+    }
+  }
+
+  editor.addEventListener('input', () => {
+    setStatus('saving', '輸入中…');
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(save, 700);
+  });
+
+  // 雙向：別處改了內容 → 這裡沒在打字時同步進來
+  function connect() {
+    const es = new EventSource('/api/stream');
+    es.onmessage = e => {
+      try {
+        const board = JSON.parse(e.data);
+        const dirty = editor.value !== lastSaved;
+        if (lastSaved === null) { // 初次載入
+          editor.value = board.content || '';
+          lastSaved = editor.value;
+          setStatus('saved', '已同步');
+        } else if (!dirty && board.content !== editor.value) {
+          editor.value = board.content;
+          lastSaved = board.content;
+          setStatus('saved', '已同步（外部更新）');
+        }
+      } catch {}
+    };
+    es.onerror = () => { es.close(); setStatus('error', '連線中斷，重連中…'); setTimeout(connect, 3000); };
+  }
+  connect();
+
+  // Token gate：驗證方式 = 試存一次目前內容
+  document.getElementById('gateForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    token = document.getElementById('tokenInput').value.trim();
+    const res = await fetch('/api/board', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+      body: JSON.stringify({ content: editor.value || (await (await fetch('/api/board')).json()).content }),
+    });
+    if (res.ok) {
+      localStorage.setItem('showboard_token', token);
+      gate.classList.add('hidden');
+      setStatus('saved', '已登入');
+    } else {
+      document.getElementById('gateErr').textContent = 'Token 不對';
+    }
+  });
+  if (token) gate.classList.add('hidden');
+
+  // Ctrl/Cmd+S 立即存
+  document.addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); clearTimeout(saveTimer); save(); }
+  });
+</script>
+</body>
+</html>

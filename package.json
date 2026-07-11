@@ -1,0 +1,10 @@
+{
+  "name": "showboard",
+  "version": "1.0.0",
+  "description": "純文字展示面板：/ 展示、/admin 編輯，SSE 即時同步",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "license": "MIT"
+}
