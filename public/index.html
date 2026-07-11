@@ -58,7 +58,36 @@
     letter-spacing: .02em;
     margin: 2.2em 0 .9em;
   }
-  h1:first-child { margin-top: 0; }
+  h1:first-child, h2:first-child, h3:first-child { margin-top: 0; }
+  h2 {
+    font-family: var(--serif);
+    font-weight: 600;
+    font-size: clamp(20px, 3vw, 26px);
+    line-height: 1.45;
+    letter-spacing: .03em;
+    margin: 2em 0 .7em;
+  }
+  h3 {
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: .3em;
+    text-transform: uppercase;
+    color: var(--ink-mute);
+    margin: 2.2em 0 .8em;
+  }
+  b { font-weight: 500; color: var(--ink); }
+  em { font-style: normal; color: var(--accent); }
+  code {
+    font-family: 'Cascadia Code', Consolas, monospace;
+    font-size: .88em;
+    background: #1a1a20;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: .12em .45em;
+    color: var(--ink);
+  }
+  a { color: var(--accent); text-decoration: none; border-bottom: 1px solid rgba(216,178,106,.35); }
+  a:hover { border-bottom-color: var(--accent); }
 
   p {
     font-size: 17px;
@@ -117,13 +146,6 @@
 
   hr { border: none; height: 1px; background: var(--line); margin: clamp(30px, 5vh, 48px) 0; }
 
-  .updated {
-    margin-top: clamp(48px, 8vh, 80px);
-    font-size: 12px;
-    letter-spacing: .22em;
-    color: var(--ink-mute);
-    text-align: center;
-  }
   .fade { animation: fadein .5s ease; }
   @keyframes fadein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 </style>
@@ -132,10 +154,18 @@
   <main class="board" id="board">
     <div class="overline">Board</div>
     <div id="content"></div>
-    <div class="updated" id="updated"></div>
   </main>
 <script>
   const esc = s => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+  // 行內 markdown（先 escape 再套）：`code`、**粗體**、*強調*、[連結](url)
+  function inline(s) {
+    return esc(s)
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+      .replace(/(^|[^*])\*([^*\s][^*]*)\*/g, '$1<em>$2</em>')
+      .replace(/\[([^\]]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  }
 
   function render(text) {
     const out = [];
@@ -145,42 +175,31 @@
       const line = raw.trimEnd();
       let m;
       if (/^---+$/.test(line.trim())) { flush(); out.push('<hr>'); }
-      else if ((m = line.match(/^#\s+(.*)/))) { flush(); out.push('<h1>' + esc(m[1]) + '</h1>'); }
-      else if ((m = line.match(/^\[( |x|X)\]\s+(.*)/))) {
+      else if ((m = line.match(/^###\s+(.*)/))) { flush(); out.push('<h3>' + inline(m[1]) + '</h3>'); }
+      else if ((m = line.match(/^##\s+(.*)/))) { flush(); out.push('<h2>' + inline(m[1]) + '</h2>'); }
+      else if ((m = line.match(/^#\s+(.*)/))) { flush(); out.push('<h1>' + inline(m[1]) + '</h1>'); }
+      else if ((m = line.match(/^(?:-\s+)?\[( |x|X)\]\s+(.*)/))) {
         if (!list || list.type !== 'task') { flush(); list = { type: 'task', items: [] }; }
-        list.items.push('<li class="task' + (m[1].toLowerCase() === 'x' ? ' done' : '') + '">' + esc(m[2]) + '</li>');
+        list.items.push('<li class="task' + (m[1].toLowerCase() === 'x' ? ' done' : '') + '">' + inline(m[2]) + '</li>');
       }
-      else if ((m = line.match(/^-\s+(.*)/))) {
+      else if ((m = line.match(/^[-*]\s+(.*)/))) {
         if (!list || list.type !== 'bullet') { flush(); list = { type: 'bullet', items: [] }; }
-        list.items.push('<li class="bullet">' + esc(m[1]) + '</li>');
+        list.items.push('<li class="bullet">' + inline(m[1]) + '</li>');
       }
-      else if ((m = line.match(/^>\s+(.*)/))) { flush(); out.push('<blockquote>' + esc(m[1]) + '</blockquote>'); }
-      else if (line.trim()) { flush(); out.push('<p>' + esc(line) + '</p>'); }
+      else if ((m = line.match(/^>\s+(.*)/))) { flush(); out.push('<blockquote>' + inline(m[1]) + '</blockquote>'); }
+      else if (line.trim()) { flush(); out.push('<p>' + inline(line) + '</p>'); }
       else flush();
     }
     flush();
     return out.join('\n');
   }
 
-  function relTime(iso) {
-    if (!iso) return '';
-    const s = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
-    if (s < 60) return '剛剛更新';
-    if (s < 3600) return '更新於 ' + Math.floor(s / 60) + ' 分鐘前';
-    if (s < 86400) return '更新於 ' + Math.floor(s / 3600) + ' 小時前';
-    return '更新於 ' + new Date(iso).toLocaleDateString('zh-TW');
-  }
-
-  let lastUpdatedAt = null;
   function apply(board, animate) {
     const el = document.getElementById('content');
     el.innerHTML = render(board.content || '');
     if (animate) { el.classList.remove('fade'); void el.offsetWidth; el.classList.add('fade'); }
-    lastUpdatedAt = board.updatedAt;
-    document.getElementById('updated').textContent = relTime(lastUpdatedAt);
     document.getElementById('board').classList.add('ready');
   }
-  setInterval(() => { document.getElementById('updated').textContent = relTime(lastUpdatedAt); }, 30000);
 
   function connect() {
     const es = new EventSource('/api/stream');

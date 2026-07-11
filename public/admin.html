@@ -27,8 +27,15 @@
   .status.saving { color: var(--accent); }
   .status.saved { color: var(--ok); }
   .status.error { color: var(--err); }
-  a.view { margin-left: auto; font-size: 12px; color: var(--mute); text-decoration: none; letter-spacing: .1em; }
+  a.view { margin-left: auto; font-size: 12px; color: var(--mute); text-decoration: none; letter-spacing: .1em; align-self: center; }
   a.view:hover { color: var(--ink); }
+  .save-btn {
+    background: var(--accent); color: #1a1508; border: none; border-radius: 8px;
+    font-family: inherit; font-size: 13px; font-weight: 600; letter-spacing: .12em;
+    padding: 8px 20px; cursor: pointer; margin-left: 14px;
+  }
+  .save-btn:hover { filter: brightness(1.08); }
+  .save-btn:active { transform: translateY(1px); }
 
   textarea {
     flex: 1; width: 100%; min-height: 60vh; resize: none;
@@ -67,9 +74,10 @@
       <h1>BOARD 後台</h1>
       <span class="status" id="status">載入中…</span>
       <a class="view" href="/" target="_blank">看展示頁 ↗</a>
+      <button class="save-btn" id="saveBtn">儲存</button>
     </header>
     <textarea id="editor" spellcheck="false" placeholder="打字就會自動儲存到展示頁…"></textarea>
-    <div class="hint"><b># 標題</b>　<b>[ ] 待辦</b>　<b>[x] 完成</b>　<b>- 列點</b>　<b>&gt; 重點</b>　<b>---</b> 分隔線　·　自動儲存，展示頁即時更新</div>
+    <div class="hint"><b># ## ###</b> 標題　<b>[ ] / [x]</b> 待辦　<b>- 列點</b>　<b>&gt; 重點</b>　<b>**粗體**</b>　<b>`code`</b>　<b>[連結](網址)</b>　<b>---</b> 分隔線　·　自動儲存 / Ctrl+S / 按鈕皆可存</div>
   </div>
 
   <div class="gate" id="gate">
@@ -158,10 +166,11 @@
   });
   if (token) gate.classList.add('hidden');
 
-  // Ctrl/Cmd+S 立即存
+  // Ctrl/Cmd+S 與儲存按鈕立即存
   document.addEventListener('keydown', e => {
     if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); clearTimeout(saveTimer); save(); }
   });
+  document.getElementById('saveBtn').addEventListener('click', () => { clearTimeout(saveTimer); save(); });
 </script>
 </body>
 </html>
